@@ -1,64 +1,27 @@
-export const CATEGORIES=['Technology','Science','Business','Fiction','History','Design','General'];
-export const MAX_LOANS=3;
-export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
-export function plusDays(date,days){const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10)}
-export const loanStatus=(l,date=today())=>l.returned?'Returned':l.due<date?'Overdue':'On loan';
-export const activeLoans=s=>s.loans.filter(l=>!l.returned);
-export const available=(s,id)=>s.books.find(b=>b.id===id)?.copies-activeLoans(s).filter(l=>l.bookId===id).length;
-export const daysLate=(l,date=today())=>Math.max(0,Math.round((new Date(l.returned||date)-new Date(l.due))/86400000));
-export const currentMembers=s=>s.members.filter(m=>!m.archived);
-export const currentBooks=s=>s.books.filter(b=>!b.archived);
+export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+export const plusDays=(date,n)=>{const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+Number(n));return d.toISOString().slice(0,10)};
+export const lateDays=(loan,date=today())=>Math.max(0,Math.round((new Date(loan.returned||date)-new Date(loan.due))/86400000));
+export const stock=(s,id)=>s.books.find(b=>b.id===id).quantity-s.loans.filter(l=>l.bookId===id&&!l.returned).length;
+export const status=l=>l.returned?'Returned':lateDays(l)>0?'Overdue':'Issued';
 const id=()=>crypto.randomUUID();
 const clean=v=>String(v??'').trim();
-function requireText(v,field){const a=clean(v);if(!a||a.length>120)throw Error(field+' is required (up to 120 characters).');return a}
-function dateValid(v){return /^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v}
-export function saveBook(s,input,bookId){
- const title=requireText(input.title,'Title'),author=requireText(input.author,'Author'),category=requireText(input.category,'Category'),copies=Number(input.copies);
- if(!CATEGORIES.includes(category))throw Error('Choose a valid category.');
- if(!Number.isInteger(copies)||copies<1||copies>999)throw Error('Enter between 1 and 999 copies.');
- const prior=s.books.find(b=>b.id===bookId);if(bookId&&(!prior||prior.archived))throw Error('Book not found.');
- if(prior&&copies<activeLoans(s).filter(l=>l.bookId===bookId).length)throw Error('Copies cannot be fewer than the number currently borrowed.');
- const book={id:bookId||id(),title,author,category,copies,archived:false};
- return {...s,books:prior?s.books.map(b=>b.id===bookId?book:b):[book,...s.books]};
-}
-export function saveMember(s,input,memberId){
- const name=requireText(input.name,'Member name'),group=requireText(input.group,'Department / group');
- const code=requireText(input.code,'Member ID');
- if(s.members.some(m=>!m.archived&&m.id!==memberId&&m.code.toLowerCase()===code.toLowerCase()))throw Error('Member ID already exists.');
- const prior=s.members.find(m=>m.id===memberId);if(memberId&&(!prior||prior.archived))throw Error('Member not found.');
- const m={id:memberId||id(),name,group,code,archived:false};
- return {...s,members:prior?s.members.map(x=>x.id===memberId?m:x):[m,...s.members]};
-}
-export function issue(s,{bookId,memberId,due},date=today()){
- const book=s.books.find(b=>b.id===bookId&&!b.archived),member=s.members.find(m=>m.id===memberId&&!m.archived);
- if(!book||!member)throw Error('Choose an active book and member.');
- if(available(s,bookId)<1)throw Error('No copies are available.');
- const existing=activeLoans(s).filter(l=>l.memberId===memberId);
- if(existing.length>=MAX_LOANS)throw Error('This member has reached the three-book borrowing limit.');
- if(existing.some(l=>l.bookId===bookId))throw Error('This member already has this book.');
- if(!dateValid(due)||due<=date)throw Error('Due date must be after today.');
- return {...s,loans:[{id:id(),bookId,memberId,title:book.title,memberName:member.name,issued:date,due,returned:null},...s.loans]};
-}
-export function returnLoan(s,loanId,date=today()){
- const l=s.loans.find(x=>x.id===loanId);
- if(!l||l.returned)throw Error('This loan is already closed.');
- return {...s,loans:s.loans.map(x=>x.id===loanId?{...x,returned:date}:x)};
-}
-export function archive(s,kind,itemId){
- const key=kind==='book'?'books':'members',fk=kind==='book'?'bookId':'memberId';
- if(activeLoans(s).some(l=>l[fk]===itemId))throw Error('Return all active loans before archiving.');
- return {...s,[key]:s[key].map(x=>x.id===itemId?{...x,archived:true}:x)};
-}
-export function seed(date=today()){
- const raw=[
- ['Clean Code','Robert C. Martin','Technology',4],['The Design of Everyday Things','Don Norman','Design',3],['The Alchemist','Paulo Coelho','Fiction',5],['Thinking, Fast and Slow','Daniel Kahneman','Science',3],['Deep Work','Cal Newport','Business',4],['A Brief History of Time','Stephen Hawking','Science',2],['The Pragmatic Programmer','Andrew Hunt & David Thomas','Technology',3],['Atomic Habits','James Clear','Business',4],['Pride and Prejudice','Jane Austen','Fiction',2],['The Psychology of Money','Morgan Housel','Business',3],['Sapiens','Yuval Noah Harari','History',3],['Designing Data-Intensive Applications','Martin Kleppmann','Technology',3],['The Little Prince','Antoine de Saint-Exupéry','Fiction',2],['The World as I See It','Albert Einstein','General',2]];
- const books=raw.map(([title,author,category,copies],i)=>({id:'b'+(i+1),title,author,category,copies,archived:false}));
- const members=[['Aarav Mehta','Computer Science'],['Maya Sharma','Electronics'],['Ishaan Rao','Mechanical'],['Ananya Sen','Computer Science'],['Rohan Das','Civil'],['Diya Nair','Electronics']].map(([name,group],i)=>({id:'m'+(i+1),name,group,code:'MEM-'+String(i+1).padStart(3,'0'),archived:false}));
- const specs=[['b1','m1',-8,6,null],['b2','m2',-14,-2,null],['b3','m3',-5,9,null],['b6','m4',-12,2,null],['b8','m5',-20,-6,null],['b12','m6',-2,12,null],['b4','m1',-22,-8,-10],['b7','m3',-28,-14,-15]];
- const loans=specs.map(([bookId,memberId,i,d,r],n)=>({id:'l'+(n+1),bookId,memberId,title:books.find(x=>x.id===bookId).title,memberName:members.find(x=>x.id===memberId).name,issued:plusDays(date,i),due:plusDays(date,d),returned:r===null?null:plusDays(date,r)}));
- return {books,members,loans};
-}
-export function stats(s,date=today()){
- const books=currentBooks(s),loans=activeLoans(s),copies=books.reduce((n,b)=>n+b.copies,0);
- return {titles:books.length,copies,available:copies-loans.length,active:loans.length,overdue:loans.filter(l=>l.due<date).length,members:currentMembers(s).length,returned:s.loans.filter(l=>l.returned).length};
-}
+const required=(v,label)=>{const x=clean(v);if(!x||x.length>200)throw Error(label+' is required (max 200 characters).');return x};
+export function seed(date=today()){return {
+ publications:['Pearson','McGraw Hill','Oxford University Press','O’Reilly Media'],
+ branches:['Computer Science','Electronics','Mechanical','General'],
+ books:[
+ {id:'b1',name:'Compiler Design',author:'Alfred V. Aho',publication:'Pearson',branch:'Computer Science',price:750,quantity:6,detail:'Compilers, principles and techniques'},
+ {id:'b2',name:'Computer Graphics',author:'Donald Hearn',publication:'Pearson',branch:'Computer Science',price:650,quantity:5,detail:'Computer graphics fundamentals'},
+ {id:'b3',name:'Java Programming',author:'Herbert Schildt',publication:'McGraw Hill',branch:'Computer Science',price:699,quantity:4,detail:'Java fundamentals and programming'},
+ {id:'b4',name:'Database System Concepts',author:'Abraham Silberschatz',publication:'McGraw Hill',branch:'Computer Science',price:890,quantity:4,detail:'Relational databases and SQL'},
+ {id:'b5',name:'Engineering Physics',author:'B. K. Pandey',publication:'Pearson',branch:'Electronics',price:520,quantity:3,detail:'Applied physics'},
+ {id:'b6',name:'English File',author:'Christina Latham-Koenig',publication:'Oxford University Press',branch:'General',price:480,quantity:5,detail:'English language learning'}],
+ students:[{id:'s1',name:'Aarav Mehta',branch:'Computer Science',email:'aarav@example.com',city:'Hyderabad'},{id:'s2',name:'Maya Sharma',branch:'Electronics',email:'maya@example.com',city:'Hyderabad'},{id:'s3',name:'Ishaan Rao',branch:'Mechanical',email:'ishaan@example.com',city:'Hyderabad'}],
+ loans:[{id:'l1',bookId:'b1',studentId:'s1',issued:plusDays(date,-28),due:plusDays(date,-14),returned:'',penalty:null},{id:'l2',bookId:'b2',studentId:'s2',issued:plusDays(date,-5),due:plusDays(date,9),returned:'',penalty:null},{id:'l3',bookId:'b3',studentId:'s1',issued:plusDays(date,-25),due:plusDays(date,-11),returned:plusDays(date,-12),penalty:null}]
+}}
+export function addOption(s,key,value){const name=required(value,'Name');if(!['branches','publications'].includes(key))throw Error('Invalid category');if(s[key].some(x=>x.toLowerCase()===name.toLowerCase()))throw Error('This name already exists.');return {...s,[key]:[...s[key],name]}}
+export function saveBook(s,v){const name=required(v.name,'Book name'),author=required(v.author,'Author'),quantity=Number(v.quantity),price=Number(v.price);if(!s.publications.includes(v.publication)||!s.branches.includes(v.branch))throw Error('Choose a valid publication and branch.');if(!Number.isInteger(quantity)||quantity<1||quantity>10000||!Number.isFinite(price)||price<0)throw Error('Enter a valid price and quantity.');if(s.books.some(b=>b.name.toLowerCase()===name.toLowerCase()&&b.branch===v.branch))throw Error('This book already exists in the branch.');return {...s,books:[...s.books,{id:id(),name,author,quantity,price,publication:v.publication,branch:v.branch,detail:clean(v.detail)}]}}
+export function saveStudent(s,v,studentId){const name=required(v.name,'Student name'),email=required(v.email,'Email');if(!s.branches.includes(v.branch)||!/^\S+@\S+\.\S+$/.test(email))throw Error('Enter a valid branch and email.');if(s.students.some(x=>x.id!==studentId&&x.email.toLowerCase()===email.toLowerCase()))throw Error('Email is already registered.');const student={id:studentId||id(),name,branch:v.branch,email,city:clean(v.city),mobile:clean(v.mobile),address:clean(v.address),pincode:clean(v.pincode),dob:clean(v.dob)};return {...s,students:studentId?s.students.map(x=>x.id===studentId?student:x):[...s.students,student]}}
+export function issue(s,v,date=today()){const days=Number(v.days),book=s.books.find(b=>b.id===v.bookId),student=s.students.find(x=>x.id===v.studentId);if(!book||!student||!Number.isInteger(days)||days<1||days>365)throw Error('Select a book, student and valid borrowing period.');if(stock(s,book.id)<1)throw Error('No copies available.');if(s.loans.some(l=>!l.returned&&l.bookId===book.id&&l.studentId===student.id))throw Error('Student already has this book.');return {...s,loans:[{id:id(),bookId:book.id,studentId:student.id,issued:date,due:plusDays(date,days),returned:'',penalty:null},...s.loans]}}
+export function recordPenalty(s,loanId,amount,detail,date=today()){const l=s.loans.find(x=>x.id===loanId),n=Number(amount);if(!l||l.returned||l.penalty||!lateDays(l,date)||!Number.isFinite(n)||n<0||!clean(amount))throw Error('Choose an overdue loan and valid amount.');return {...s,loans:s.loans.map(x=>x.id===loanId?{...x,penalty:{amount:n,detail:clean(detail),date}}:x)}}
+export function returnBook(s,loanId,date=today()){const l=s.loans.find(x=>x.id===loanId);if(!l||l.returned)throw Error('Choose an active loan.');if(lateDays(l,date)&&!l.penalty)throw Error('Record the overdue penalty first, even if waived.');return {...s,loans:s.loans.map(x=>x.id===loanId?{...x,returned:date}:x)}}

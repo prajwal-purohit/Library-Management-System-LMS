@@ -1,91 +1,50 @@
-# LibraryDesk — Library Management System
+# Library Management System (LMS)
 
-**A modern library management application for managing collections, readers and everyday circulation.**
+[Live demo](https://prajwal-lms.vercel.app/) · [Original C# implementation](legacy/README.md) · [Technical documentation](docs/README.md)
 
-[Live application](https://prajwal-lms.vercel.app/) · [Architecture & design](docs/README.md) · [Original internship project](legacy/README.md)
+A React modernization of my original 2025 internship project at DRDO. The original ASP.NET Web Forms navigation, library image, and librarian/student workflows form the basis of this edition. The project is an independent portfolio demonstration, not an official institutional product.
 
-LibraryDesk is a rebuilt edition of a library management system originally developed during my 2025 internship at DRDO. The original C# / ASP.NET Web Forms and SQL Server implementation is preserved in the `legacy/` directory and the `legacy-drdo-2025` branch. This independent portfolio edition is not an official DRDO product.
+## Features
 
-## What you can do
+**Librarian** — add publications, books, academic branches and students; search book and student reports; issue and return books; view issue history and record or waive overdue penalties.
 
-| Workspace | Capabilities |
-| --- | --- |
-| Overview | Monitor collection size, available copies, active and overdue loans, and recent activity. |
-| Catalogue | Search and filter titles, add and edit books, track inventory, and archive titles. |
-| Members | Register, search, edit and archive demo members. |
-| Circulation | Issue and return books, filter loan history, identify overdue items and export CSV reports. |
-| Reader portal | Explore a demo member's borrowing history and the available collection. |
+**Student** — view and edit demo account details, see borrowed and returned books, view penalty history, and search the book report.
 
-The interface supports light and AMOLED-style dark themes, responsive layouts, keyboard-accessible controls and persistent local demo state.
+## Implementation
 
-## Engineering highlights
+- Dedicated HTML entry page, CSS stylesheet, React components and JavaScript business rules.
+- Responsive blue-accent interface, light/dark themes and reduced-motion support.
+- Original library photograph reused from the historical repository.
+- Stock and date calculations, duplicate loan checks, and form validation.
+- Eight automated domain tests.
+- Vite production build on Vercel.
 
-- Separates pure domain logic from the React presentation layer.
-- Enforces stock availability, duplicate-loan prevention, a three-book borrowing limit and valid due dates.
-- Prevents archival of books or members with active loans and invalid inventory adjustments.
-- Includes automated tests for inventory, circulation and validation rules.
-- Supports direct, shareable routes on Vercel without hash fragments.
-
-## Technology stack
-
-| Layer | Technology |
-| --- | --- |
-| Frontend | React 19, JavaScript, CSS, Lucide icons |
-| Build | Vite, npm |
-| State and persistence | React state, browser localStorage |
-| Testing | Node.js built-in test runner |
-| Hosting | Vercel |
-| Historical implementation | C#, ASP.NET Web Forms (.NET Framework), SQL Server |
-
-## Repository structure
+## Repository
 
 ```text
-.
-├── src/
-│   ├── main.jsx          # Application views and interactions
-│   ├── library.mjs       # Domain rules, seed data and inventory logic
-│   └── styles.css        # Responsive layout and themes
-├── tests/
-│   └── library.test.mjs  # Automated domain tests
-├── docs/
-│   └── README.md         # Architecture and production roadmap
-├── legacy/              # Original 2025 internship implementation
-├── index.html
-├── package.json
-├── package-lock.json
-├── vite.config.js
-└── vercel.json
+src/                  React UI, CSS and JavaScript domain logic
+public/img/           Original library photograph
+tests/                Domain tests
+docs/                 Technical documentation
+legacy/               Original C# / ASP.NET Web Forms and SQL Server files
+index.html            Dedicated HTML entry point
+vite.config.js        Build configuration
+vercel.json           Deployment configuration
 ```
 
 ## Run locally
 
-Requirements: Node.js 22 or newer and npm.
+Requires Node.js 22 or newer.
 
 ```bash
-git clone https://github.com/prajwal-purohit/Library-Management-System-LMS.git
-cd Library-Management-System-LMS
 npm ci
 npm run dev
+npm test
+npm run build
 ```
 
-Open the local URL printed by Vite.
+The public demo uses fictional records stored in each browser. Librarian/student selection is a demonstration only, not production authentication. No password storage, payment processing, live SQL Server, or shared database is provided. Do not enter real personal data. Penalties are recorded locally and no money is collected.
 
-```bash
-npm test       # Run domain tests
-npm run build  # Create the production bundle in dist/
-npm run preview
-```
+The original source is preserved unchanged in the `legacy/` folder and `legacy-drdo-2025` branch.
 
-## Deployment
-
-Vercel builds this project with `npm run build` and serves the `dist/` directory. No secrets, external database, or API keys are needed for the demo. See `vercel.json` for route handling.
-
-## Demo limitations
-
-All sample members and circulation records are fictional. Browser storage is local to each device/browser and is neither synchronized nor a secure database. The reader portal demonstrates a role-specific experience, not authentication or permission enforcement. Do not enter real personal or institutional data. For a real deployment, use a server-side API, database, authentication and access controls.
-
-## Author
-
-**Prajwal Purohit** — [GitHub profile](https://github.com/prajwal-purohit)
-
-Built to demonstrate practical application development, data modelling, validation, and a complete deployable user experience.
+**Author:** [Prajwal Purohit](https://github.com/prajwal-purohit)
