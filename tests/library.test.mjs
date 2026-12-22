@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {seed,issue,returnLoan,saveBook,saveMember,archive,available,stats,loanStatus,daysLate} from '../src/library.mjs';
+const date='2026-12-22',fresh=()=>seed(date);
+test('inventory and seeded totals are consistent',()=>{const s=fresh();assert.equal(stats(s,date).active,6);assert.equal(stats(s,date).overdue,2);assert.equal(stats(s,date).available,stats(s,date).copies-6)});
+test('issue and return update availability',()=>{let s=fresh();const old=available(s,'b9');s=issue(s,{bookId:'b9',memberId:'m1',due:'2027-01-01'},date);assert.equal(available(s,'b9'),old-1);s=returnLoan(s,s.loans[0].id,date);assert.equal(available(s,'b9'),old)});
+test('duplicate active borrowing rejected',()=>assert.throws(()=>issue(fresh(),{bookId:'b1',memberId:'m1',due:'2027-01-01'},date),/already/));
+test('borrowing limit enforced',()=>{let s=fresh();for(const b of ['b9','b10'])s=issue(s,{bookId:b,memberId:'m1',due:'2027-01-01'},date);assert.throws(()=>issue(s,{bookId:'b11',memberId:'m1',due:'2027-01-01'},date),/limit/)});
+test('zero copies unavailable',()=>{let s=saveBook(fresh(),{title:'Test',author:'A',category:'General',copies:1});const b=s.books[0].id;s=issue(s,{bookId:b,memberId:'m1',due:'2027-01-01'},date);assert.throws(()=>issue(s,{bookId:b,memberId:'m2',due:'2027-01-01'},date),/No copies/)});
+test('reject invalid due dates and archive with active loans',()=>{assert.throws(()=>issue(fresh(),{bookId:'b9',memberId:'m1',due:date},date),/Due date/);assert.throws(()=>archive(fresh(),'book','b1'),/Return/);assert.throws(()=>archive(fresh(),'member','m1'),/Return/)});
+test('member IDs must be unique',()=>assert.throws(()=>saveMember(fresh(),{name:'Test',group:'Demo',code:'MEM-001'}),/already/));
+test('loan status and late days use calendar dates',()=>{const l=fresh().loans[1];assert.equal(loanStatus(l,date),'Overdue');assert.equal(daysLate(l,date),2)});
+test('book edit rejects reducing copies below active obligations',()=>{let s=issue(fresh(),{bookId:'b1',memberId:'m2',due:'2027-01-01'},date);assert.throws(()=>saveBook(s,{title:'Clean Code',author:'A',category:'Technology',copies:1},'b1'),/fewer/)});
