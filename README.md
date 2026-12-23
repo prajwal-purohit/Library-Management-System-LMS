@@ -48,3 +48,4 @@ The public demo uses fictional records stored in each browser. Librarian/student
 The original source is preserved unchanged in the `legacy/` folder and `legacy-drdo-2025` branch.
 
 **Author:** [Prajwal Purohit](https://github.com/prajwal-purohit)
+**Contributor:** [Krushna Chandra Sahoo](https://github.com/Krushna292)
