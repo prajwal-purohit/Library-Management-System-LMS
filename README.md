@@ -1,6 +1,6 @@
 # Library Management System (LMS)
 
-[Live demo](https://prajwal-lms.vercel.app/) · [Original C# implementation](legacy/README.md) · [Technical documentation](docs/README.md)
+[**Live demo**](https://prajwal-lms.vercel.app/) · [Original C# implementation](legacy/README.md) · [Technical documentation](docs/README.md)
 
 A React modernization of my original 2025 internship project at DRDO. The original ASP.NET Web Forms navigation, library image, and librarian/student workflows form the basis of this edition. The project is an independent portfolio demonstration, not an official institutional product.
 
@@ -38,10 +38,16 @@ Requires Node.js 22 or newer.
 
 ```bash
 npm ci
-npm run dev
 npm test
 npm run build
+npm run dev
 ```
+
+## Deployment
+
+The live demo is hosted on Vercel and built from this repository using `npm run build` (Vite preset, `dist` output directory). No environment variables, Python runtime or SQL Server connection are needed for the browser-based demo. Use `npm run preview` to check the production build locally.
+
+## Demo limitations
 
 The public demo uses fictional records stored in each browser. Librarian/student selection is a demonstration only, not production authentication. No password storage, payment processing, live SQL Server, or shared database is provided. Do not enter real personal data. Penalties are recorded locally and no money is collected.
 
