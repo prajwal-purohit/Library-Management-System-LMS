@@ -49,6 +49,6 @@ function App(){
  {page==='account'&&!editing&&<Panel title="My account"><dl className="account-details">{[['Name',student.name],['Branch',student.branch],['Email',student.email],['City',student.city],['Mobile',student.mobile],['Address',student.address]].map(([k,v])=><React.Fragment key={k}><dt>{k}</dt><dd>{v||'—'}</dd></React.Fragment>)}</dl><button className="primary" onClick={()=>setEditing(true)}>Edit account<ChevronRight size={17}/></button></Panel>}
  </div></main></div>}
  {message&&<div className={'toast '+(message.error?'error':'')} role="status"><CheckCircle2 size={20}/>{message.text}<button className="icon-btn" onClick={()=>setMessage(null)} aria-label="Dismiss"><X size={17}/></button></div>}
- <footer>Library Management System · Portfolio demonstration</footer></>
+ <footer>Library Management System · Portfolio demonstration · <a href="https://github.com/prajwal-purohit/Library-Management-System-LMS" target="_blank" rel="noopener noreferrer" style={{color:'inherit',textDecoration:'underline'}} aria-label="View Library Management System source code on GitHub">GitHub Repository</a></footer></>
 }
 createRoot(document.getElementById('root')).render(<App/>);
